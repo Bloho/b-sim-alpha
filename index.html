@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Bus simulator</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main id="stage" aria-label="Bus driving simulator"></main>
+    <output id="performance"></output>
+    <output id="speed">0 km/h</output>
+    <button id="settings" aria-label="Settings" title="Settings (Esc)">
+      <i data-lucide="settings"></i>
+    </button>
+    <dialog id="controls">
+      <header>
+        <h1>Settings</h1>
+        <button id="close" aria-label="Close settings"><i data-lucide="x"></i></button>
+      </header>
+      <div class="row">
+        <label for="cam">Camera</label
+        ><select id="cam">
+          <option>Chase</option>
+          <option>Driver</option>
+          <option>Wheel</option>
+          <option>Overhead</option>
+          <option>Front tire</option>
+          <option>Rear tire</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="height">Ride height</label
+        ><select id="height">
+          <option>−90 mm</option>
+          <option>−45 mm</option>
+          <option>Standard</option>
+          <option>+50 mm</option>
+          <option>+100 mm</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="suspension">Suspension</label
+        ><select id="suspension">
+          <option value="comfort">Comfort</option>
+          <option value="touring">Touring</option>
+          <option value="firm">Firm</option>
+        </select>
+      </div>
+      <div class="row">
+        <label for="volume">Volume</label
+        ><input type="range" id="volume" min="0" max="100" value="75" />
+      </div>
+      <div class="row">
+        <label for="debug">Debug mode</label><input type="checkbox" id="debug" />
+      </div>
+      <div class="row">
+        <label for="realistic">Realistic lighting</label><input type="checkbox" id="realistic" />
+      </div>
+      <div id="quality" hidden>
+        <div class="row">
+          <label for="scale">Render scale</label>
+          <select id="scale">
+            <option value=".5">50%</option>
+            <option value=".75">75%</option>
+            <option value="1" selected>100%</option>
+            <option value="1.25">125%</option>
+            <option value="1.5">150%</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="shadows">Shadow resolution</label>
+          <select id="shadows">
+            <option value="1024">1,024 px</option>
+            <option value="2048">2,048 px</option>
+            <option value="4096" selected>4,096 px</option>
+          </select>
+        </div>
+        <div id="resolution"></div>
+      </div>
+      <div id="lightStatus" role="status"></div>
+      <div id="readings"></div>
+      <details>
+        <summary>Driving controls</summary>
+        <section id="keylist"></section>
+        <p>
+          Drag to orbit and scroll to zoom. Stop before reversing. If the engine stalls, shift to first
+          and press I.
+        </p>
+        <p>
+          On touchscreens, hold the right side to accelerate or the bottom right to brake. Drag on the
+          left to steer. In Driver view, drag across the top of the screen to look around.
+        </p>
+      </details>
+      <footer><button id="reset">Reset bus</button><button id="resume">Resume</button></footer>
+    </dialog>
+    <div id="loading">Loading…</div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

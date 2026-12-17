@@ -1,0 +1,185 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  font:
+    15px system-ui,
+    sans-serif;
+  color: #fff;
+  background: #17191d;
+  user-select: none;
+  -webkit-user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+}
+canvas {
+  display: block;
+  touch-action: none;
+}
+#diagnostics {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#diagnostics[hidden] {
+  display: none;
+}
+#settings,
+output {
+  position: absolute;
+  color: white;
+  filter: drop-shadow(0 1px 2px #000a);
+}
+#settings {
+  top: 12px;
+  right: 12px;
+}
+output {
+  pointer-events: none;
+  left: 20px;
+  font-family: Arial, sans-serif;
+  text-shadow: 0 0 3px #0006;
+}
+#performance {
+  top: 20px;
+  font-size: 14px;
+}
+#speed {
+  bottom: 20px;
+  font-size: 24px;
+}
+button,
+select {
+  font: inherit;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+  border: none;
+}
+button {
+  display: grid;
+  place-items: center;
+  min-width: 42px;
+  min-height: 42px;
+  border-radius: 8px;
+}
+button:hover {
+  background: #0003;
+}
+button svg {
+  stroke-width: 1.7;
+  width: 24px;
+  height: 24px;
+}
+dialog {
+  width: min(400px, 92vw);
+  padding: 20px 24px 24px;
+  border-radius: 16px;
+  border: 1px solid #ffffff25;
+  background: #16191df5;
+  color: white;
+  max-height: 92dvh;
+}
+dialog::backdrop {
+  background: #080b1260;
+}
+header,
+.row,
+footer,
+#keylist div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+header {
+  margin-bottom: 12px;
+}
+h1 {
+  font-size: 21px;
+  margin: 0;
+  font-weight: 550;
+}
+.row {
+  height: 50px;
+}
+select,
+footer button {
+  border-radius: 7px;
+  padding: 8px 10px;
+  background: #ffffff13;
+  border: 1px solid #ffffff20;
+}
+select,
+input[type='range'] {
+  width: 138px;
+}
+input {
+  margin: 0;
+  accent-color: white;
+}
+input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+}
+#readings,
+details {
+  border-top: 1px solid #ffffff20;
+  margin-top: 14px;
+  padding-top: 16px;
+}
+#readings,
+p {
+  font-size: 13px;
+  color: #c0c5cb;
+  line-height: 1.6;
+}
+summary {
+  cursor: pointer;
+}
+#keylist div {
+  font-size: 13px;
+  margin-top: 10px;
+  color: #eee;
+}
+kbd {
+  font: inherit;
+  color: white;
+}
+footer {
+  margin-top: 22px;
+  gap: 12px;
+}
+footer button {
+  flex: 1;
+}
+#resume {
+  background: white;
+  color: #17191c;
+}
+#loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #15171a;
+  color: white;
+  font-size: 14px;
+}
+#quality {
+  padding: 0 0 8px;
+}
+#resolution,
+#lightStatus {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #c0c5cb;
+}
+#resolution {
+  margin-top: 4px;
+}
