@@ -3,7 +3,7 @@ import { enclosed, start } from './track.js'
 
 import { mass, cg, gravity, base, front, rear, halfTrack, twin, radius } from './spec.js'
 import { makeAxles, suspension, hubPosition, wheelAxis } from './suspension.js'
-import { spinDriveline } from './driveline.js'
+import { drivetrain, spinDriveline } from './driveline.js'
 export { radius, base, front, rear }
 const inertia = mass * 10.85
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
@@ -104,7 +104,7 @@ export class Rig {
     this.fitRoad()
     this.safe = [x, z, yaw]
     makeAxles(this)
-    // reproject the initial footprint onto the incline before settling.
+    // Reproject the initial footprint onto the incline before settling.
     this.probe(true)
     makeAxles(this)
   }
@@ -247,10 +247,9 @@ export class Rig {
     this.impact = Math.max(0, this.impact - dt)
     const v = this.speed,
       u = Math.abs(v)
-    this.brake = Number(!!input.brake)
-
+    this.pneumatics(dt, input.brake)
     const wasHeld = this.hold
-    const thrust = basicDrive(this, input)
+    const thrust = drivetrain(this, dt, input)
     const [fl, fr, rl, rr] = this.wheels
     const grade = (fl.ground + fr.ground - rl.ground - rr.ground) / (2 * base)
     const bank = (fl.ground + rl.ground - fr.ground - rr.ground) / 3.96
@@ -259,7 +258,8 @@ export class Rig {
       0.099 +
       u * u * 0.000224 +
       (1 - this.throttle) * (this.mode && this.engine ? 0.145 : 0) * Math.min(1, u / 4)
-    // let the converter build torque against the hill-hold brakes. 
+    // Let the converter build torque against the hill-hold brakes. Only
+    // release them once drive force can overcome the slope in the selected gear.
     if (
       wasHeld &&
       Math.abs(v) < 0.08 &&
@@ -310,7 +310,7 @@ export class Rig {
       moved && (!(this.map.enclosed?.(this) ?? enclosed(this)) || hit?.blocked || !this.probe())
     if (blocked) {
       ;[this.x, this.z, this.yaw] = old
-      // if the body settled against a surface, retreat to the last clear pose.
+      // If the body settled against a surface, retreat to the last clear pose.
       if (this.map.blocked(this)) {
         ;[this.x, this.z, this.yaw] = this.safe
         this.probe(true)
@@ -335,10 +335,7 @@ export class Rig {
 
     spinDriveline(this, dt)
     if (!moved && (oldSteer !== this.steer || this.bump > 0.001 || this.valve)) this.probe()
-
-    this.fitRoad()
-    makeAxles(this)
-
+    suspension(this, dt)
     if (
       !Number.isFinite(this.y) ||
       this.y < -28 ||
@@ -348,12 +345,4 @@ export class Rig {
     )
       this.reset()
   }
-}
-
-export function basicDrive(s, input) {
-  s.throttle = Number(!!input.gas && !input.brake && !s.parking)
-  if (s.throttle && s.mode) s.hold = false
-  if (input.brake && Math.abs(s.speed) < 0.08) s.hold = true
-  const limit = s.mode < 0 ? 7 : 23
-  return s.mode * s.throttle * 2.2 * Math.max(0, 1 - Math.abs(s.speed) / limit)
 }

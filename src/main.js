@@ -1,10 +1,10 @@
 import { createIcons, Settings, X } from 'lucide'
 import { View } from './scene.js'
 import { Rig } from './rig.js'
-
+import { AudioRig } from './sound.js'
 const el = (id) => document.getElementById(id)
 createIcons({ icons: { Settings, X } })
-const stage = 1
+const stage = 2
 const lightingKey = stage === 4 ? 'bus-lighting-v4' : 'bus-lighting'
 const disabled = new Set()
 if (stage < 5) disabled.add('KeyG')
@@ -22,7 +22,7 @@ for (const [id, min] of Object.entries({
   if (stage < min) el(id).closest('.row').style.display = 'none'
 }
 if (stage < 5) {
-  document.title = 'v' + stage + ' · ' + 'Playable chassis'
+  document.title = 'v' + stage + ' · ' + 'Diesel and air suspension'
   document.querySelector('#controls h1').textContent = 'Settings · v' + stage
 }
 if (stage === 1)
@@ -53,7 +53,7 @@ el('keylist').innerHTML = guide
   .map(([action, key]) => '<div>' + action + '<kbd>' + key + '</kbd></div>')
   .join('')
 
-const audio = null
+const audio = stage >= 2 ? new AudioRig() : null
 const keys = new Set()
 let bus,
   view,
@@ -226,8 +226,8 @@ async function init() {
     await view.load((n) => (el('loading').textContent = 'Loading ' + Math.floor(n) + '%')),
     (type, v) => audio?.event(type, v),
   )
-  // compiling the cockpit and the mirrors
-  
+  // Compile the cabin and mirror programs before driving. Otherwise
+  // entering the cockpit for the first time interrupts the physics clock.
   view.draw(bus, 0, true)
   view.mode = 1
   view.draw(bus, 0, true)
