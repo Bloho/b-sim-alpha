@@ -1,7 +1,7 @@
 import { mass, cg } from './spec.js'
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x))
 const follow = (val, to, tau, dt) => to + (val - to) * Math.exp(-dt / tau)
-// Output/input speed ratios follow Chrono CityBus plus its 5:1 bevel reduction.
+// gear ratios are output/input, from Chrono CityBus with the 5:1 bevel reduction
 const gears = [0, 0.29, 0.54, 0.71, 1, 1.33, 1.54]
 const rpmScale = 60 / (2 * Math.PI)
 const points = [
@@ -28,8 +28,7 @@ function fullTorque(rpm) {
   }
   return 0
 }
-// The differential carrier turns at the mean of the driven hubs. Both the
-// engine and the wheel meshes use these same angular velocities (rad/s).
+// same hub speeds for the diff and the wheel meshes, in rad/s
 export function gearRatio(s) {
   return s.mode < 0 ? -18.6 : s.mode === 0 ? 0 : 5 / gears[s.gear]
 }
@@ -81,8 +80,7 @@ export function drivetrain(s, dt, input) {
     else if (turbine < low && s.gear > 1 && (turbine * gears[s.gear]) / gears[s.gear - 1] < high - 75)
       s.shiftTo(s.gear - 1)
   }
-  // Re-read the actual gear on the shift tick. A slipping clutch lets the
-  // crank synchronize across the ratio change without discontinuous pitch.
+  // pick up the new gear on this tick and let the clutch slip so the pitch doesn't jump
   turbine = shaftRPM(s)
   const ratio = gearRatio(s)
   const transfer = 1 - 0.93 * Math.sin((Math.PI * s.shift) / 0.52) ** 2
@@ -92,8 +90,7 @@ export function drivetrain(s, dt, input) {
   const torque = fullTorque(s.rpm) * fueling
   const idle = clamp((629 - s.rpm) * 12, 0, 350)
   const friction = 26 + 0.000013 * s.rpm ** 2
-  // Integrate crank speed under converter load. The fluid coupling allows
-  // creep and launch torque multiplication, then locks as slip closes.
+  // let the converter slip for creep and launch, then lock when the speeds match
   const converter = engaged && !s.hold ? Math.min(1270, 0.00051 * s.rpm * s.rpm * Math.sqrt(slip)) : 0
   const acceleration = (torque + idle - friction - converter) / (3.35 + 1.2 * slip)
   const free = s.rpm + acceleration * rpmScale * dt
@@ -117,8 +114,7 @@ export function drivetrain(s, dt, input) {
     s.locked = false
     s.send('stall')
   }
-  // Fuel injection is audible as soon as the pedal changes. Turbo boost
-  // and the rotating inertia still take time to build torque.
+  // you hear the fuel change right away, even while the turbo is still spooling
   s.load = s.engine ? (0.72 * pedal + 0.28 * throttle) * (0.82 + 0.18 * s.boost) * transfer : 0
   if (!engaged || !s.engine || s.hold) return 0
   const clutch = lock * (torque - friction) + (1 - lock) * converter * (1 + 0.88 * slip)

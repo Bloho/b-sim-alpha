@@ -104,7 +104,7 @@ export class Rig {
     this.fitRoad()
     this.safe = [x, z, yaw]
     makeAxles(this)
-    // Reproject the initial footprint onto the incline before settling.
+    // line up the contact points with the slope before the suspension settles
     this.probe(true)
     makeAxles(this)
   }
@@ -222,8 +222,7 @@ export class Rig {
         if (Math.abs(support - road) > 0.29) return false
         patch.nextBank = clamp(lateralRise / 0.224, -0.32, 0.32)
         patch.nextGrade = clamp(forwardRise / 0.38, -0.38, 0.38)
-        // A circular tire touches an incline uphill of the hub. The axle
-        // needs this extra support height, but the road plane stays put.
+        // the tire touches uphill of the hub. correct the axle height here
         patch.nextRise = radius * (Math.hypot(1, patch.nextGrade, patch.nextBank) - 1)
         support = Math.max(support, centre + patch.nextRise)
         patch.next = support
@@ -258,8 +257,7 @@ export class Rig {
       0.099 +
       u * u * 0.000224 +
       (1 - this.throttle) * (this.mode && this.engine ? 0.145 : 0) * Math.min(1, u / 4)
-    // Let the converter build torque against the hill-hold brakes. Only
-    // release them once drive force can overcome the slope in the selected gear.
+    // hold the brakes until the converter can pull us uphill in this gear
     if (
       wasHeld &&
       Math.abs(v) < 0.08 &&
@@ -268,8 +266,7 @@ export class Rig {
     )
       this.hold = true
     const retarding = drag + Math.max(brake, this.parking ? 4.7 : 0, this.hold ? 4.7 : 0)
-    // In body coordinates the rotation of the velocity vector offsets
-    // much of the front axle's longitudinal reaction in a steady turn.
+    // allow for the body frame turning with the bus
     const steeringDrag = Math.max(
       0,
       ((this.frontForce * Math.sin(this.steer)) / mass - this.side * this.spin) * Math.sign(v),
@@ -283,17 +280,60 @@ export class Rig {
           Math.min(retarding * this.contact, (0.82 * (fl.load + fr.load + rl.load + rr.load)) / mass)),
     )
     this.ax = damp(this.ax, (this.speed - v) / dt + gravity * grade, 24, dt)
-    // Preserve steering lock for manoeuvring. A held digital input at
-    // speed should request a sustainable curvature, even on a long bend.
+    // full lock for parking, less at speed with the keys held down
     const cornerLimit = Math.atan2(base * (4.75 - 1.15 * this.brake), u * u)
     const limit = 0.69 / (1 + (0.69 / cornerLimit) ** 6) ** (1 / 6)
     const oldSteer = this.steer
     this.steer = approach(this.steer, (input.turn || 0) * limit, dt * (input.turn ? 0.46 : 0.68))
     for (const w of [fl, fr])
       w.angle = Math.atan2(base * Math.tan(this.steer), base - w.x * Math.tan(this.steer))
-    this.spin = (v * Math.tan(this.steer)) / base
-    this.side = (cg - rear) * this.spin
-    this.ay = damp(this.ay, v * this.spin, 10, dt)
+    // blend from Ackermann steering at a crawl to the bicycle model at speed
+    const a = front - cg,
+      b = cg - rear
+    const yaw = (v * Math.tan(this.steer)) / base
+    const mix = clamp((u - 1.5) / 3, 0, 1)
+    // measure across the tire. swinging around the rear axle isn't slip
+    const sin = Math.sin(this.steer),
+      cos = Math.cos(this.steer)
+    const frontSide = this.side + a * this.spin
+    const frontSlip = Math.atan2(
+      v * sin - frontSide * cos,
+      Math.max(3, Math.abs(v * cos + frontSide * sin)),
+    )
+    const rearSlip = Math.atan2(b * this.spin - this.side, Math.max(3, u))
+    // save enough grip for the brakes before solving the turn
+    const frontNormal = fl.load + fr.load,
+      rearNormal = rl.load + rr.load
+    // don't count the hill or steering drag as braking twice
+    const braking = Math.max(brake, this.parking ? 4.7 : 0) * mass
+    const mu = 0.91
+    // move brake force forward as the rear unloads or the back can step out
+    const frontBias = clamp(frontNormal / Math.max(1, frontNormal + rearNormal) + 0.025, 0.34, 0.77)
+    // save the requested forces for the debug arrows and grip plots
+    this.driveForce = thrust * mass
+    this.brakeForce = braking
+    this.brakeBias = frontBias
+    this.dragForce = drag * mass * Math.sign(v)
+    this.steerLimit = limit
+    this.frontSlip = frontSlip
+    const frontMax = Math.sqrt(Math.max(0, (mu * frontNormal) ** 2 - (braking * frontBias) ** 2))
+    const rearDemand = Math.abs(thrust) * mass + braking * (1 - frontBias)
+    const rearMax = Math.sqrt(Math.max(0, (mu * rearNormal) ** 2 - rearDemand ** 2))
+    // shorter relaxation length and stiffer rear twins let the front wash out first
+    const response = Math.max(4, u) / 0.32
+    const tire = (prev, slip, capacity, stiffness) => {
+      const target = capacity * Math.tanh(stiffness * slip)
+      return clamp(damp(prev, target, response, dt), -capacity, capacity)
+    }
+    this.frontForce = tire(this.frontForce, frontSlip, frontMax, 12)
+    this.rearForce = tire(this.rearForce, rearSlip, rearMax, 16.5)
+    const f = this.frontForce * cos,
+      r = this.rearForce
+    this.spin = (this.spin + (dt * (a * f - b * r)) / inertia) * mix + yaw * (1 - mix)
+    this.side =
+      (this.side + dt * ((f + r) / mass - v * this.spin - bank * gravity)) * mix + b * yaw * (1 - mix)
+    this.ay = damp(this.ay, ((f + r) / mass) * mix + v * yaw * (1 - mix), 10, dt)
+    this.slip = clamp((Math.max(Math.abs(frontSlip), Math.abs(rearSlip)) - 0.068) * 6 * mix, 0, 1)
     const old = [this.x, this.z, this.yaw]
     const lateral = this.side - cg * this.spin
     this.yaw += dt * this.spin
@@ -310,7 +350,7 @@ export class Rig {
       moved && (!(this.map.enclosed?.(this) ?? enclosed(this)) || hit?.blocked || !this.probe())
     if (blocked) {
       ;[this.x, this.z, this.yaw] = old
-      // If the body settled against a surface, retreat to the last clear pose.
+      // back up to the last clear pose if settling pushed the body into something
       if (this.map.blocked(this)) {
         ;[this.x, this.z, this.yaw] = this.safe
         this.probe(true)

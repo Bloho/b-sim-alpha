@@ -1,8 +1,8 @@
 import { radius, cg, front, rear, sprung, gravity as g, halfTrack, cornerMass, tunes } from './spec.js'
 
-// seven vertical DOF: sprung heave/pitch/roll, plus heave and roll of each
-// axle beam. Each tire carries load only in compression
-
+// Seven vertical DOF: sprung heave/pitch/roll, plus heave and roll of each
+// axle beam. Each tire carries load only in compression. Rear twins are
+// separate contact patches on a shared spindle.
 export function makeAxles(s) {
   s.axles = [front, rear].map((z, i) => {
     const half = halfTrack[i],
@@ -39,9 +39,9 @@ export function makeAxles(s) {
   })
   s.cgY = s.y + cg * Math.sin(s.pitch)
 }
-// axle centre slides along chassis Y 
-// rotation around chassis Z
-// a.y is the axle centre height minus loaded radius, a.tilt is rise / span
+// The axle centre slides along chassis Y. Its only other freedom is
+// rotation around chassis Z. Resolve both hub positions from this one beam.
+// a.y is the axle centre height minus loaded radius, a.tilt is rise / span.
 function beamAngle(s, a) {
   return Math.asin(Math.max(-0.98, Math.min(0.98, a.tilt / Math.cos(s.pitch))))
 }
@@ -62,8 +62,8 @@ export function hubPosition(s, w, out) {
   )
 }
 
-// keep the wheel pins inside the mechanical bump and rebound limits even
-// if the road drops away or a single wheel strikes a tall edge
+// Keep the wheel pins inside the mechanical bump and rebound limits even
+// if the road drops away or a single wheel strikes a tall edge.
 function constrainBeam(s, a) {
   const cp = Math.cos(s.pitch),
     cr = Math.cos(s.roll)
@@ -135,9 +135,9 @@ export function suspension(s, dt) {
         const m = w.share * sprung,
           d = w.deflection,
           v = w.velocity
-        // progressive pressure rise of the air bag near full jounce
+        // Progressive pressure rise of the air bag near full jounce.
         const spring = m * (g + (omega * omega * d) / Math.max(0.54, 1 - d / 0.42))
-        // digressive compression/rebound valving. Fast bumps open the bypass
+        // Digressive compression/rebound valving. Fast bumps open the bypass.
         const shock =
           (m * 2 * omega * tune.damping * (v > 0 ? 0.84 : 1.21) * v) /
           (1 + Math.abs(v) * (v > 0 ? 2.7 : 1.1))
@@ -172,7 +172,10 @@ export function suspension(s, dt) {
   s.contact = s.wheels.filter((w) => w.touch).length / 4
 }
 
-// camber follows the rigid beam, plus the steering axis geometry up front
+// Camber follows the rigid beam, plus the steering axis geometry up front.
+// Patch shear and bushing compliance relax over time as loads come off.
+// Steering pivots in the pitched beam frame. Twin rear tires share one
+// spindle direction, even on combined grades and cross slopes.
 export function wheelAxis(s, w) {
   const angle = beamAngle(s, w.axle)
   const cs = Math.cos(w.angle),

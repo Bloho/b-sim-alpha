@@ -1,5 +1,6 @@
 import { SpotLight } from 'three'
 
+// both tail lights share Object_67. only light the middle lens on each side
 export function reverseLenses(glass, power) {
   const lens = glass.clone()
   lens.onBeforeCompile = (shader) => {
@@ -29,7 +30,7 @@ export function reverseLenses(glass, power) {
   return lens
 }
 
-// the beams are mounted on the main body so it doesn't cook the shaders 
+// leave both lamps on the body so reversing doesn't recompile the shader
 export function reverseBeams(body) {
   return [-1, 1].map((side) => {
     const light = new SpotLight(0xfff7ea, 0, 7, 0.76, 0.8, 2)

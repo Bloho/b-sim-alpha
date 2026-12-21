@@ -124,8 +124,7 @@ export class View {
     ])
     const world = this.scene
     sky.mapping = T.EquirectangularReflectionMapping
-    // Kloofendal HDR sun centroid at (1228,296) on a 2048x1024 map.
-    // Separate the solar disc from skylight so it casts one coherent shadow.
+    // split the sun at (1228,296) out of the 2048x1024 sky to avoid double shadows
     const data = sky.image.data
     for (let i = 0; i < data.length; i += 4) {
       const scale = Math.min(1, 5 / Math.max(data[i], data[i + 1], data[i + 2]))
@@ -222,8 +221,7 @@ export class View {
     body.traverse((o) => {
       if (!o.isMesh) return
       const name = o.material.name
-      // small corrections beyond the arches put the two bumper faces
-      // at 6.00 and -6.28 m while preserving the exact six metre wheelbase.
+      // keep the 6 m wheelbase and move just the bumper ends to 6.00 and -6.28 m
       if (!o.material.map) {
         const p = o.geometry.attributes.position
         for (let i = 0; i < p.count; i++) {
@@ -273,7 +271,7 @@ export class View {
         this.reverseLens = o.material
       }
       if (name === 'carpaint') {
-        // Ambient occlusion rises near the sill and inside both wheel arches.
+        // darken the sill and the insides of the arches
         const p = o.geometry.attributes.position
         const rgb = new T.BufferAttribute(new Float32Array(p.count * 3), 3)
         for (let i = 0; i < p.count; i++) {
@@ -292,8 +290,7 @@ export class View {
       if (name === 'mirror') {
         this.mirror = o
         this.reflective = o.material
-        // both the mirror faces share one mesh and keep separate UVs and render
-        // targets so turning right reveals the passenger-side rear view
+        // one mesh for both mirrors, but each side needs its own UVs and camera feed
         const g = o.geometry,
           p = g.attributes.position
         const uv = new T.BufferAttribute(new Float32Array(2 * p.count), 2)
@@ -348,7 +345,7 @@ export class View {
     return this.map
   }
   markEnds() {
-    // red-and-white boards just outside the two cut roads
+    // put the red and white boards just past the two road cutoffs
     for (const [i, lo, hi] of [
       [8, 0.69, 1],
       [9, 0, 0.17],
@@ -389,8 +386,7 @@ export class View {
     const centre = vec(s.x, s.y, s.z)
     this.sun.position.copy(centre).add(this.lighting.sunOffset)
     this.sun.target.position.copy(centre)
-    // Sample the actual scenery for paint and window reflections. The sky
-    // still illuminates the track, so we don't feed the capture into itself.
+    // keep the track lit by the sky to avoid a reflection loop
     if (
       this.probe.position.distanceToSquared(centre) > (this.lighting.realistic ? 22 : 48) ** 2 &&
       (!cabin || snap)
@@ -452,7 +448,7 @@ export class View {
       camera.updateProjectionMatrix()
       camera.lookAt(focus)
     } else if (cabin) {
-      // Small residual vibration at the seat, with a damped fore-aft head displacement.
+      // a little seat shake and some damped head movement under braking and acceleration
       const idle = s.engine
         ? 0.0016 * Math.sin(2 * Math.PI * s.clock * 31) * Math.max(0, 1 - Math.abs(s.rpm - 620) / 430)
         : 0
@@ -461,8 +457,7 @@ export class View {
       this.headPitch = T.MathUtils.damp(this.headPitch, this.aimPitch, 22, dt)
       const yaw = this.headYaw,
         pitch = this.headPitch - 0.066
-      // Rotate about the neck with a small eye offset. The side mirrors
-      // remain attached to the bus when the driver looks around.
+      // pivot at the neck with the eyes slightly ahead. the mirrors stay put on the bus
       local.x += 0.085 * Math.sin(yaw)
       local.z += 0.085 * (Math.cos(yaw) - 1)
       const look = local
@@ -515,7 +510,7 @@ export class View {
       const dest = p.clone().add(offset)
       dest.y = Math.max(dest.y, (this.map.height(dest.x, dest.z) ?? -30) + 0.82)
       if (this.mode === 0) {
-        // Raise the orbit over scanned obstructions instead of cutting the bus off.
+        // lift the camera over scan geometry that would hide the bus
         for (let i = 2; i < 10; i++) {
           const t = i / 10
           const h = this.map.height(p.x + (dest.x - p.x) * t, p.z + (dest.z - p.z) * t)
