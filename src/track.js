@@ -1,15 +1,14 @@
 import { Box3, BufferGeometry, BufferAttribute, Vector3, Matrix4, Euler, Ray, DoubleSide } from 'three'
 import { MeshBVH } from 'three-mesh-bvh'
 
-// Coordinates in the orthographic survey. One scan unit spans 50 survey pixels.
-// Fit the published 280 m main straight between its estimated tangent points.
+// 50 pixels per scan unit. the straight is about 280 m between tangents
 export const SCALE = (280 * 50) / Math.hypot(1275 - 462, 506 - 911)
 export const metres = SCALE / 50
 export function world(u, v) {
   return [(u - 800) * metres, (v - 600) * metres]
 }
 export const start = [...world(1060, 620), Math.atan2(-2, 1)]
-// An inset perimeter around the irregular scan, including both road cutoffs.
+// keep the boundary just inside the scan and close off both road ends
 export const perimeter = [
   [55, 570],
   [160, 419],
@@ -38,7 +37,7 @@ export const perimeter = [
   [150, 722],
 ].map((p) => world(...p))
 
-// Body coordinates in metres. Positive Z points through the windscreen.
+// body space in metres, +Z through the windscreen
 const box = (x, y, z, w, h, l) =>
   new Box3(new Vector3(x - w / 2, y - h / 2, z - l / 2), new Vector3(x + w / 2, y + h / 2, z + l / 2))
 export const hull = [
@@ -79,8 +78,7 @@ export function enclosed(s) {
   return true
 }
 
-// Clip a candidate triangle to the footprint of one body box. Its height
-// *inside* the box matters, not the height of a distant vertex uphill.
+// clip to the box footprint first or a vertex way uphill can register a hit
 function clip(poly, axis, bound, sign) {
   if (!poly.length) return poly
   const result = []
@@ -132,7 +130,7 @@ export class Terrain {
     let contact = null
     for (const shape of hull) {
       if (!this.tree.intersectsBox(shape, pose)) continue
-      // Mirrors, glass line and roof are outside the skid region.
+      // only the underside can slide. treat hits on mirrors, glass or roof as walls
       if (shape.min.y > 0.55) return wall
       bounds.copy(shape).applyMatrix4(pose)
       inverse.copy(pose).invert()
@@ -152,8 +150,7 @@ export class Terrain {
             if (!contact || depth > contact.depth + 0.001) {
               contact = { depth, x: point.x, z: point.z, count: 1 }
             } else if (depth >= contact.depth - 0.001) {
-              // Distribute support across flat ridges rather than twisting
-              // the body about whichever vertex the BVH returned first.
+              // spread the load or one vertex can tip the bus on a flat ridge
               contact.count++
               contact.x += (point.x - contact.x) / contact.count
               contact.z += (point.z - contact.z) / contact.count
