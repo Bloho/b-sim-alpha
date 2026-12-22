@@ -5,8 +5,8 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build --base=./",
-    "preview": "vite preview --host 127.0.0.1",
-    "assets": "node assets.mjs"
+    "test": "node --test tests/*.test.js",
+    "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {
     "lucide": "^1.91.0",

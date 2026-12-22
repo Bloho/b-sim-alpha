@@ -1,8 +1,7 @@
 import * as T from 'three'
 import { radius, width, twin } from './spec.js'
 
-// preserve the authored offsets between both rim halves and the tread
-// apply the FBX root transform once before fitting the assembly to the axle
+// apply the FBX root transform once so both rim halves stay lined up with the tread
 export function wheelSets(source, world) {
   source.updateMatrixWorld(true)
   const bake = (name) => {
@@ -19,7 +18,7 @@ export function wheelSets(source, world) {
     g.translate(-centre.x, -centre.y, -centre.z).scale(width / size.x, radial, radial)
   }
   const rubber = new T.MeshStandardMaterial({ color: 0x191919, roughness: 0.76 })
-  // black rubber scatters most light diffusely
+  // most of the light off black rubber is diffuse
   rubber.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <opaque_fragment>',
@@ -66,9 +65,7 @@ export function prepareFlex(mesh) {
   mesh.restNormals = normal.array.slice()
 }
 
-// rotate the material and geometry through a contact patch that stays in
-// road coordinates. only the tire beyond the rim can bulge, flatten or shear.
-// updating the same geometry for all passes keeps the shadows in registration.
+// spin through a fixed patch. use the same bent rubber for shadows
 export function flexTire(assembly, w, patch) {
   assembly.hub.rotation.x = w.rotation
   flexSurface(assembly.tread, w, patch)
@@ -82,7 +79,7 @@ export function flexSurface(mesh, w, patch) {
     n = normal.array,
     rest = mesh.rest,
     n0 = mesh.restNormals
-  // project the measured road plane into the tilted wheel frame
+  // project the road plane into the tilted wheel frame
   const ca = Math.cos(w.camber),
     sa = Math.sin(w.camber)
   const across = patch.bank * ca - sa,
@@ -107,7 +104,7 @@ export function flexSurface(mesh, w, patch) {
       const shoulder = T.MathUtils.smoothstep(Math.abs(x), 0.066, width / 2)
       dx = (w.flex + Math.sign(x) * shoulder * bulge) * influence
       dz = w.brakeFlex * influence
-      // Round the transition between flattened tread and unloaded rubber.
+      // round this off a bit or theres a hard edge where the tread leaves the road
       const d = compression - gap + across * dx + along * dz
       dy = ((d + Math.sqrt(d * d + 0.000015)) * 0.5) / vertical
       const flat = T.MathUtils.smoothstep(d, -0.009, 0.009) * (1 - shoulder)
