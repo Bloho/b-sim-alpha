@@ -1,5 +1,4 @@
-// MAN Lion's Intercity R60. Metres, kg, N, seconds. The source mesh has
-// centimetre-like coordinates, a nonzero centreline and two separate decals.
+// intercity r60, in metres, kg, N and seconds. the mesh is off centre and has two decals
 export const front = 3.05,
   rear = -2.95,
   base = front - rear
@@ -11,7 +10,7 @@ export const dimensions = { length: 12.28, width: 2.55, height: 3.4 }
 export const sprung = 13000,
   cg = front - base * (4 / 7.184)
 export const gravity = 9.81
-// Two axle beams with hubs, brake hardware and single/dual tire assemblies.
+// axle masses include the beams, hubs, brakes, front singles and rear twins
 export const cornerMass = [490, 545]
 export const mass = sprung + 2 * (cornerMass[0] + cornerMass[1])
 export const tunes = {
