@@ -1,7 +1,6 @@
 import { Mesh, Vector3 } from 'three'
 
-// The handwheel, horn, badge and switches share material meshes with the dash.
-// Split only their triangles, keeping vertex attributes in the original buffers.
+// the horn and buttons share a mesh with the dash, so split by triangle
 export function separateWheel(mesh, parts) {
   const g = mesh.geometry,
     p = g.attributes.position
@@ -32,7 +31,7 @@ const pivot = new Vector3(72.44, -155.9, -511)
 const axis = new Vector3(0, -0.978, 0.208).normalize()
 export function steer(parts, angle) {
   for (const mesh of parts) {
-    // Visual ratio only. Full road-wheel lock is unchanged.
+    // this only changes how far the steering wheel turns in the cab
     mesh.quaternion.setFromAxisAngle(axis, angle * 10.5)
     mesh.position.copy(pivot).applyQuaternion(mesh.quaternion).negate().add(pivot)
   }
